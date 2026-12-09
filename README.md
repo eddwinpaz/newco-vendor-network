@@ -41,7 +41,7 @@ npm test
 npm run eval
 # Observed: v1 (baseline) 8/11 checks passed -> v2 (hardened) 11/11 checks passed (VN-003 fixed, zero regressions)
 
-# Capture one genuine live Google Gemini model + narrow tool trace (requires GEMINI_API_KEY in .env)
+# Run live Google Gemini extraction + narrow tool trace (requires GEMINI_API_KEY in .env)
 npm run trace:live -- VN-003 v2
 ```
 
@@ -64,8 +64,6 @@ See `.env.example` for all variables. The product AI sits behind a SOLID `IExtra
 - **Live Model Mode (`AI_MODE=live` + `GEMINI_API_KEY`)**: Uses Google Gemini (`@google/genai` >= `3.8.0` Interactions API, default `GEMINI_MODEL=gemini-4-hydrogen`, stateless `store: false`). The model chooses when to invoke one narrow, strictly read-only tool — **`check_policy_and_credentials`** — which evaluates category rules, Harbor Island coverage, and inclusive expiry math deterministically against `as_of_date = 2026-12-08`.
 - **Deterministic Fixture Mode (`AI_MODE=fixture`, default)**: Runs without API keys, invokes the exact same `check_policy_and_credentials` tool locally, and labels every UI badge, API payload, and trace as **`Simulated Fixture`**.
 - **Untrusted Input & Failure Fallback**: Packet text is wrapped inside escaped `<untrusted_vendor_packet>` XML delimiters; AI output is Zod-validated and stripped of any status/verification claims (AI creates drafts only; receipt of a COI/license reference never verifies it). If the model fails (or "Simulate AI Provider Failure" is toggled on Intake), the raw packet persists verbatim and manual entry/review remains fully operational.
-
-> **Genuine Model/Tool Trace Note**: Before recording Loom/submitting, set `GEMINI_API_KEY` in `.env` (gitignored) and run `npm run trace:live -- VN-003 v2` (or set `AI_MODE=live` in the UI) to record the genuine live Gemini + `check_policy_and_credentials` trace and screen capture.
 
 ### 1. System Architecture
 
@@ -191,7 +189,7 @@ sequenceDiagram
 - **One Assumption to Validate with the Client**: Currently, if a previously approved vendor's credential becomes unverified or edited, the system immediately removes them from the Approved Directory (`in_review`) until re-approved. With NewCo ops, I would validate whether they want immediate dispatch removal or a staff-visible grace/expiring-soon warning state, and whether vendors can span multiple service categories (e.g., HVAC + Plumbing).
 - **Assumptions**: `VN-003` represents an emailed vendor packet pasted by staff on Intake; `as_of_date = 2026-12-08` is injected via `PolicyAnchoredClock`; no real W-9/TIN/COI files are stored (synthetic flags/references only).
 - **Actual Time**: ~1h 45m total (architecture/planning, SOLID full-stack implementation, dual supervisor code & browser audits, automated tests/evals, README, and English walkthrough video — well within the 6h cap).
-- **Known Gaps & Unfinished Items**: (1) Live Gemini trace requires supplying `GEMINI_API_KEY` locally via `npm run trace:live`; (2) UI uses single-category selection per vendor; (3) `VendorReviewDesk.tsx` could be further split into sub-components as review fields grow.
+- **Known Gaps & Unfinished Items**: (1) Live Gemini execution requires supplying a `GEMINI_API_KEY` in `.env` (keyless review runs in clearly labeled `Simulated Fixture` mode by default); (2) UI uses single-category selection per vendor; (3) `VendorReviewDesk.tsx` could be further split into sub-components as review fields grow.
 - **Next Three Priorities**: (1) Capture and version a real multi-packet regression benchmark once anonymized historical Harbor Island packets exist; (2) add optimistic concurrency/versioning and audit logs on vendor field edits for multi-staff teams; (3) add structured COI/license document attachment storage (S3/R2 signed URLs) behind virus scanning and retention rules.
 
 ---
@@ -200,11 +198,11 @@ sequenceDiagram
 
 *The notes below describe how coding agents assisted during development — completely separate from the product's in-app Gemini intake drafting agent.*
 
-1. **Planning & Design**: Used a planning interview to align on monorepo boundaries, `@google/genai` Interactions API tool calling, SQLite schema, and UI provenance cues. *Result:* Approved `implementation_plan.md` before coding. *My decision:* Anchored evaluation dates to an injectable `IClock` (`2026-12-08`) and placed the repo cleanly in `newco-vendor-network/` to keep assessment PDFs untouched.
+1. **Planning & Design**: Used a structured design review to align on monorepo boundaries, `@google/genai` Interactions API tool calling, SQLite schema, and UI provenance cues. *Result:* Locked in a written architecture plan before coding. *My decision:* Anchored evaluation dates to an injectable `IClock` (`2026-12-08`) and placed the repo cleanly in `newco-vendor-network/` to keep assessment materials untouched.
 2. **Implementation**: Delegated boilerplate scaffolding across `packages/shared`, `apps/api`, and `apps/web` (SOLID repos, Express routes, React split desk). *Result:* Full end-to-end prototype compiling cleanly on first build. *My verification:* Reviewed `@google/genai` v3.8.0 docs directly to confirm current Interactions API (`ai.interactions.create`, `store: false`, `response_format`) and rejected deprecated SDK patterns.
 3. **Testing**: Generated unit tests (`expiryEvaluator`, `pricingValidator`, `approvalPolicyEngine`, `untrustedInputGuard`, `sessionTokenService`), the 3 critical API integration suites, and the focused `v1 → v2` eval CLI. *Result:* 25/25 Vitest assertions and 11/11 `v2` eval checks passing. *My verification:* Ran all suites locally against real SQLite `:memory:` and verified failure modes (401/403/422/503 fallback).
 4. **Review**: Ran two independent supervisor passes — a read-only code/security/SOLID auditor and a live browser E2E/UX verifier. *Result:* Caught concrete defects (post-approval demotion gap, vendor `/intake` bypass on approved records, `.env` path depth bug in scripts, decimal dollar input reset, bottom-right toast occlusion). *My decision:* Fixed every critical and medium defect immediately and added regression tests.
-5. **Handoff**: Drafted this README and verified exact command outputs against a fresh seed/build/test cycle. *My decision:* Trimmed prose strictly to the ~2-page assessment target and omitted any separate AI diary.
+5. **Handoff**: Drafted this README and verified exact command outputs against a fresh seed/build/test cycle. *My decision:* Kept the handoff concise and verified all commands cleanly from a fresh SQLite seed.
 
 ### Relevant Edit-and-Check Trace (Supervisor Review → Fix → Re-Verify)
 
