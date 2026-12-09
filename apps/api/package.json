@@ -1,0 +1,37 @@
+{
+  "name": "@newco/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json && cp src/infrastructure/db/schema.sql dist/infrastructure/db/schema.sql",
+    "start": "node dist/server.js",
+    "seed": "tsx src/infrastructure/db/seed.ts",
+    "test": "vitest run",
+    "eval": "tsx src/scripts/evalPrompts.ts",
+    "trace:live": "tsx src/scripts/captureLiveTrace.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "@newco/shared": "1.0.0",
+    "better-sqlite3": "^11.10.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.0",
+    "@types/supertest": "^6.0.3",
+    "supertest": "^7.1.0",
+    "tsx": "^4.19.3",
+    "vitest": "^3.1.2"
+  }
+}

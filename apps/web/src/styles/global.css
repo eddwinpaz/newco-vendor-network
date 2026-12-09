@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+:root {
+  /* Coastal Operations Ledger Palette */
+  --bg-canvas: #f6f3ec;
+  --bg-surface: #ffffff;
+  --bg-subtle: #faf8f4;
+  --bg-inset: #efebe2;
+
+  --ink-primary: #12263a;
+  --ink-secondary: #4a5d6e;
+  --ink-muted: #6f7f8f;
+
+  --border-hairline: #e4ddd0;
+  --border-strong: #cfc6b5;
+
+  --accent-teal: #0e6659;
+  --accent-teal-hover: #0a4f45;
+  --accent-teal-soft: #e6f4f1;
+  --accent-teal-border: #a7d7cd;
+
+  --ai-amber-ink: #8f4707;
+  --ai-amber-soft: #fef6e4;
+  --ai-amber-border: #e5bd73;
+
+  --danger-ink: #b42318;
+  --danger-soft: #fef3f2;
+  --danger-border: #fecdca;
+
+  --correction-ink: #3730a3;
+  --correction-soft: #eef2ff;
+  --correction-border: #c7d2fe;
+
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --shadow-card: 0 1px 2px rgba(18, 38, 58, 0.04), 0 4px 16px rgba(18, 38, 58, 0.03);
+  --shadow-elevated: 0 8px 30px rgba(18, 38, 58, 0.12), 0 2px 6px rgba(18, 38, 58, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Accessible focus rings everywhere */
+:focus-visible {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Tactile button response per Emil Kowalski design engineering principles */
+.btn-tactile {
+  transition:
+    transform 150ms var(--ease-out-snappy),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Gate hover lift strictly behind fine-pointer devices */
+@media (hover: hover) and (pointer: fine) {
+  .card-hover {
+    transition:
+      transform 180ms var(--ease-out-snappy),
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .card-hover:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 6px 22px rgba(18, 38, 58, 0.07);
+    transform: translateY(-1px);
+  }
+}
+
+/* Drawer & modal entrance */
+.panel-enter {
+  animation: panelFadeIn 200ms var(--ease-out-snappy) forwards;
+}
+
+@keyframes panelFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.drawer-enter {
+  animation: drawerSlideIn 220ms var(--ease-drawer) forwards;
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Verbatim packet highlight cue */
+mark.evidence-highlight {
+  background-color: #fde68a;
+  color: var(--ink-primary);
+  padding: 1px 3px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .btn-tactile:active:not(:disabled),
+  .card-hover:hover {
+    transform: none;
+  }
+
+  .panel-enter,
+  .drawer-enter {
+    animation: reducedFade 140ms ease forwards;
+  }
+
+  @keyframes reducedFade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Subtle paper grain background texture on hero/canvas */
+.linen-surface {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    rgba(18, 38, 58, 0.035) 1px,
+    transparent 0
+  );
+  background-size: 20px 20px;
+}

@@ -1,0 +1,24 @@
+{
+  "name": "newco-vendor-network",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NewCo Vendor Network — Harbor Island vendor intake, AI-assisted drafting, staff verification, and policy-gated approval prototype.",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c cyan,green \"npm --workspace @newco/api run dev\" \"npm --workspace @newco/web run dev\"",
+    "build": "npm --workspace @newco/shared run build && npm --workspace @newco/api run build && npm --workspace @newco/web run build",
+    "seed": "npm --workspace @newco/api run seed",
+    "test": "npm --workspace @newco/api run test",
+    "eval": "npm --workspace @newco/api run eval",
+    "trace:live": "npm --workspace @newco/api run trace:live",
+    "typecheck": "npm --workspace @newco/shared run typecheck && npm --workspace @newco/api run typecheck && npm --workspace @newco/web run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.3"
+  }
+}
