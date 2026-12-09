@@ -67,6 +67,110 @@ See `.env.example` for all variables. The product AI sits behind a SOLID `IExtra
 
 > **Genuine Model/Tool Trace Note**: Before recording Loom/submitting, set `GEMINI_API_KEY` in `.env` (gitignored) and run `npm run trace:live -- VN-003 v2` (or set `AI_MODE=live` in the UI) to record the genuine live Gemini + `check_policy_and_credentials` trace and screen capture.
 
+### 1. System Architecture
+
+```mermaid
+flowchart TB
+  subgraph Web["apps/web — React 19 + Vite + TypeScript + Tailwind v4"]
+    UI_Auth["Demo Login & Session Shell\n(Vendor A, Vendor B, Staff)"]
+    UI_Intake["Intake Desk\n(Raw Packet Paste, v1/v2, Failure Toggle)"]
+    UI_Review["Staff Split Review Desk\n(Citations, Corrections, v1/v2 Diff, Policy Gate)"]
+    UI_Dir["Approved Vendors Directory\n(Non-Comparable Pricing Basis Cards)"]
+  end
+
+  subgraph Shared["packages/shared — Zod Contracts & Domain Schemas"]
+    Zod["Auth, Policy, Pricing, Credential,\nAiDraftProposal & Correction Schemas"]
+  end
+
+  subgraph Api["apps/api — Express 5 + TypeScript (SOLID Composition Root)"]
+    HTTP["HTTP Routes & RBAC Middleware\n(Signed HttpOnly Cookie + Bearer Token)"]
+    AppSvc["Application Services\n(Auth, VendorIntake, VendorReview, Correction)"]
+
+    subgraph Domain["Pure Domain Core (Zero Framework/DB Coupling)"]
+      Policy["ApprovalPolicyEngine\n(6 Rules from demo_policy.json)"]
+      Expiry["evaluateCredentialExpiry\n(Inclusive vs PolicyAnchoredClock 2026-12-08)"]
+      Pricing["PricingValidator\n(Preserves Basis, Ranges & Null Quotes)"]
+      Guard["UntrustedInputGuard\n(XML Delimiters, Tag Escaping, Draft-Only Strip)"]
+    end
+
+    subgraph Agent["Product AI Layer (IExtractionProvider Port)"]
+      Prompts["PromptRegistry\n(Versioned v1 Baseline / v2 Hardened)"]
+      Live["GeminiExtractionProvider\n(@google/genai Interactions API, store: false)"]
+      Fixture["FixtureExtractionProvider\n(Keyless Simulated Fixture Mode)"]
+      Tool["Read-Only Narrow Tool\ncheck_policy_and_credentials"]
+    end
+
+    Repos["Parameterized SQLite Repositories\n(User, Vendor, AiRun, Correction, Policy)"]
+  end
+
+  DB[("SQLite (better-sqlite3)\nusers, service_categories, vendors,\nvendor_packets, vendor_pricing_items,\nvendor_credentials, ai_runs,\nreviewer_corrections")]
+
+  Web -->|"REST JSON + Session Cookie"| HTTP
+  Web -.-> Zod
+  Api -.-> Zod
+  HTTP --> AppSvc
+  AppSvc --> Domain
+  AppSvc --> Agent
+  AppSvc --> Repos
+  Prompts --> Live
+  Prompts --> Fixture
+  Live -->|"Model-chosen function_call"| Tool
+  Fixture -->|"Deterministic tool call"| Tool
+  Tool -->|"Read-only IPolicyReader + IClock"| Policy
+  Tool --> Expiry
+  Repos --> DB
+```
+
+### 2. Product AI Agent, Narrow Tool & Intake-to-Approval Workflow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User as Vendor / Staff
+  participant API as VendorIntakeService (API)
+  participant Guard as UntrustedInputGuard + PricingValidator
+  participant Agent as IExtractionProvider (Gemini Live or Fixture)
+  participant Tool as check_policy_and_credentials (Read-Only Tool)
+  participant DB as SQLite (Atomic Tx)
+  actor Staff as Authenticated Staff Reviewer
+
+  User->>API: POST /api/vendors/intake (raw packet + prompt v1/v2)
+  Note over API,DB: Own-vendor RBAC checked first; approved vendors blocked (403)
+  API->>DB: Save immutable vendor_packets row (verbatim text + packet_id)
+
+  API->>Guard: wrapUntrustedPacket() escapes XML tags & attributes
+  Guard->>Agent: Extract draft with versioned Prompt (v1 or v2) + narrow tool schema
+
+  alt Model succeeds (Live Gemini or clearly labeled Simulated Fixture)
+    Agent->>Tool: function_call: check_policy_and_credentials(category, areas, expiry dates)
+    Note over Tool: Strictly read-only (IPolicyReader + IClock 2026-12-08). Zero DB write or approval access.
+    Tool-->>Agent: Policy findings (Harbor Island coverage, HVAC license rule, valid/expired days)
+    Agent-->>Guard: Structured JSON draft (fields, verbatim citations[], conflict/missing flags[])
+    Guard->>Guard: Zod parse, strip any status/verified claims, enforce null quote_required amounts
+    Guard-->>API: Sanitized AiDraftProposal + ToolCallTrace[]
+    API->>DB: Atomic Tx: save ai_runs trace + update draft (status: in_review, credentials: unverified)
+    API-->>User: 201 Created (AI draft with provenance & citations)
+  else Model fails, times out, or Simulate Failure toggled
+    Agent-->>API: AiProviderError
+    API->>DB: Save ai_runs (status: failed, error_message)
+    API-->>User: 201 Created (aiFallback: true — raw packet preserved for manual entry)
+  end
+
+  Staff->>API: Inspect split desk, click citations, log corrections (POST /corrections)
+  opt Versioned Learning Verification (VN-003)
+    Staff->>API: POST /ai-rerun (compare Prompt v1 vs Prompt v2 on same packet)
+  end
+  Staff->>API: POST /credentials/:id/verify (explicit staff verification; receipt != verification)
+  Staff->>API: POST /api/vendors/:id/approve
+  Note over API: ApprovalPolicyEngine evaluates all 6 demo_policy.json rules as of 2026-12-08
+  alt All 6 rules pass (e.g. VN-001, VN-002 after staff verification)
+    API->>DB: Mark status = approved (approved_by, approved_at)
+    API-->>Staff: 200 OK — Published to Approved Harbor Island Vendors Directory
+  else Missing, unverified, or expired credential (e.g. VN-003 expired 2026-11-30)
+    API-->>Staff: 422 APPROVAL_POLICY_BLOCKED (exact policy blockers list)
+  end
+```
+
 ---
 
 ## One Learning, Demonstrated (`VN-003` · Prompt `v1 → v2`)
