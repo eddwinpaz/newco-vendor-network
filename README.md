@@ -135,7 +135,7 @@ sequenceDiagram
   actor Staff as Authenticated Staff Reviewer
 
   User->>API: POST /api/vendors/intake (raw packet + prompt v1/v2)
-  Note over API,DB: Own-vendor RBAC checked first; approved vendors blocked (403)
+  Note over API,DB: Own-vendor RBAC checked first - approved vendors blocked (403)
   API->>DB: Save immutable vendor_packets row (verbatim text + packet_id)
 
   API->>Guard: wrapUntrustedPacket() escapes XML tags & attributes
@@ -160,7 +160,7 @@ sequenceDiagram
   opt Versioned Learning Verification (VN-003)
     Staff->>API: POST /ai-rerun (compare Prompt v1 vs Prompt v2 on same packet)
   end
-  Staff->>API: POST /credentials/:id/verify (explicit staff verification; receipt != verification)
+  Staff->>API: POST /credentials/:id/verify (explicit staff verification, receipt != verification)
   Staff->>API: POST /api/vendors/:id/approve
   Note over API: ApprovalPolicyEngine evaluates all 6 demo_policy.json rules as of 2026-12-08
   alt All 6 rules pass (e.g. VN-001, VN-002 after staff verification)
